@@ -439,7 +439,46 @@ bmap(struct inode *ip, uint bn)
     brelse(bp);
     return addr;
   }
+  // start of the added part
+    bn -= NINDIRECT;
 
+  if(bn < NDINDIRECT){
+    uint outer = bn / NINDIRECT;  // which second-level block
+    uint inner = bn % NINDIRECT;  // which entry inside it
+
+    // Get the top-level block.
+    if((addr = ip->addrs[NDIRECT+1]) == 0){
+      if((addr = balloc(ip->dev)) == 0)
+        return 0;
+      ip->addrs[NDIRECT+1] = addr;
+    }
+
+    // Get the second-level block.
+    bp = bread(ip->dev, addr);
+    a = (uint*)bp->data;
+    if((addr = a[outer]) == 0){
+      if((addr = balloc(ip->dev)) != 0){
+        a[outer] = addr;
+        log_write(bp);
+      }
+    }
+    brelse(bp);
+    if(addr == 0)
+      return 0;
+
+    // Get the data block.
+    bp = bread(ip->dev, addr);
+    a = (uint*)bp->data;
+    if((addr = a[inner]) == 0){
+      if((addr = balloc(ip->dev)) != 0){
+        a[inner] = addr;
+        log_write(bp);
+      }
+    }
+    brelse(bp);
+    return addr;
+  }
+  // end of the added part
   panic("bmap: out of range");
 }
 
