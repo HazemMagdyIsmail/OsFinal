@@ -151,22 +151,22 @@ vmprint(pagetable_t pagetable)
     pte_t pte = pagetable[i];
     if((pte & PTE_V) == 0)
       continue;
-    uint64 a = i * 1073741824;            // 1 GB per entry
-    printf("..%p: pte %p pa %p\n",
+    uint64 a = i * 1073741824;            // 1 GB per entry(512 x 2097152(2mb))
+    printf(" ..%p: pte %p pa %p\n",
            (void*)a, (void*)pte, (void*)PTE2PA(pte));
 
-    if((pte & (PTE_R|PTE_W|PTE_X)) == 0){   // lower table, like freewalk
+    if((pte & (PTE_R|PTE_W|PTE_X)) == 0){   // like freewalk
       pagetable_t child = (pagetable_t)PTE2PA(pte);
 
       for(uint64 j = 0; j < 512; j++){
         pte_t pte1 = child[j];
         if((pte1 & PTE_V) == 0)
           continue;
-        uint64 b = a + j * 2097152;       // 2 MB per entry
-        printf(".. ..%p: pte %p pa %p\n",
+        uint64 b = a + j * 2097152;       // 2 MB per entry(512 × 4096 (4KB))
+        printf(" .. ..%p: pte %p pa %p\n",
                (void*)b, (void*)pte1, (void*)PTE2PA(pte1));
 
-        if((pte1 & (PTE_R|PTE_W|PTE_X)) == 0){   // lower table
+        if((pte1 & (PTE_R|PTE_W|PTE_X)) == 0){   
           pagetable_t grandchild = (pagetable_t)PTE2PA(pte1);
 
           for(uint64 k = 0; k < 512; k++){
@@ -174,7 +174,7 @@ vmprint(pagetable_t pagetable)
             if((pte2 & PTE_V) == 0)
               continue;
             uint64 c = b + k * 4096;      // 4 KB per entry
-            printf(".. .. ..%p: pte %p pa %p\n",
+            printf(" .. .. ..%p: pte %p pa %p\n",
                    (void*)c, (void*)pte2, (void*)PTE2PA(pte2));
           }
         }
