@@ -510,6 +510,36 @@ itrunc(struct inode *ip)
     ip->addrs[NDIRECT] = 0;
   }
 
+    // Free doubly-indirect blocks.
+  if(ip->addrs[NDIRECT + 1]){
+    bp = bread(ip->dev, ip->addrs[NDIRECT + 1]);
+    uint *d = (uint*)bp->data;
+
+    for(i = 0; i < NINDIRECT; i++){
+      if(d[i]){
+        struct buf *bp2 = bread(ip->dev, d[i]);
+        a = (uint*)bp2->data;
+
+        // Free all data blocks referenced by this indirect block.
+        for(j = 0; j < NINDIRECT; j++){
+          if(a[j])
+            bfree(ip->dev, a[j]);
+        }
+
+        brelse(bp2);
+
+        // Free the indirect block itself.
+        bfree(ip->dev, d[i]);
+      }
+    }
+
+    brelse(bp);
+
+    // Free the doubly-indirect root block.
+    bfree(ip->dev, ip->addrs[NDIRECT + 1]);
+    ip->addrs[NDIRECT + 1] = 0;
+  }
+
   ip->size = 0;
   iupdate(ip);
 }
